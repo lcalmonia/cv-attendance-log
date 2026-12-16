@@ -265,7 +265,7 @@ async function currentUser(request: Request) {
   if (!token) return null;
   const r = await db.sql`
     SELECT s.user_id AS "userId", u.role, u.employee_id AS "employeeId",
-           e.id AS "employeeDbId", e.business_id AS "businessId"
+           e.id AS "employeeDbId", e.business_id AS "businessId", e.position AS position
     FROM sessions s
     JOIN users u ON u.id=s.user_id AND u.status='active'
     JOIN auth_accounts aa ON aa.user_id=u.id AND aa.is_active=true
@@ -277,6 +277,15 @@ async function currentUser(request: Request) {
 }
 const isAdmin=(u:any)=>u?.role==='super_admin';
 const isEmployee=(u:any)=>u?.role==='employee';
+const isManager=(u:any)=>u?.role==='employee' && String(u?.position||'').toLowerCase()==='manager';
+const isScheduleAttendanceAdmin=(u:any)=>isAdmin(u)||isManager(u);
+const managerBusinessId=(u:any)=>isManager(u)?u.businessId:null;
+async function managerCanManageEmployee(u:any, employeeId:string) {
+  if(isAdmin(u)) return true;
+  if(!isManager(u)) return false;
+  const r=await db.sql`SELECT 1 FROM employees WHERE id=${employeeId} AND business_id=${u.businessId} AND id<>${u.employeeDbId} AND status='active'`;
+  return Boolean(r.rows[0]);
+}
 async function employeeById(id:string) { const r=await db.sql`SELECT * FROM employees WHERE id=${id}`; return r.rows[0]||null; }
 async function periodById(id:string) { const r=await db.sql`SELECT * FROM payroll_periods WHERE id=${id}`; return r.rows[0]||null; }
 async function employeePayrollPeriods() {
@@ -483,9 +492,9 @@ async function handle(request: Request) {
     }
     if(path==='auth/session'&&m==='GET'){
       if(!u) return json({authenticated:false},401);
-      const r=await db.sql`SELECT u.*,e.business_id,b.name AS business_name FROM users u LEFT JOIN employees e ON e.user_id=u.id LEFT JOIN businesses b ON b.id=e.business_id WHERE u.id=${u.userId}`;
+      const r=await db.sql`SELECT u.*,e.business_id,e.position,b.name AS business_name FROM users u LEFT JOIN employees e ON e.user_id=u.id LEFT JOIN businesses b ON b.id=e.business_id WHERE u.id=${u.userId}`;
       const p=r.rows[0]; if(!p)return json({authenticated:false},401);
-      return json({authenticated:true,userId:p.id,employeeId:p.employee_id,fullName:p.full_name,email:p.email,role:p.role,mustChangePassword:Boolean(p.must_change_password),businessName:p.business_name||undefined,businessId:p.business_id||undefined});
+      return json({authenticated:true,userId:p.id,employeeId:p.employee_id,fullName:p.full_name,email:p.email,role:p.role,mustChangePassword:Boolean(p.must_change_password),businessName:p.business_name||undefined,businessId:p.business_id||undefined,position:p.position||undefined});
     }
     if(path==='auth/logout'&&m==='POST'){
       const t=cookies(request).cvlog_session; if(t) await db.sql`DELETE FROM sessions WHERE token_hash=${hashToken(t)}`;
@@ -511,8 +520,8 @@ async function handle(request: Request) {
       const p=await db.sql`SELECT * FROM payroll_periods WHERE status IN('open','for_approval') ORDER BY start_date DESC LIMIT 1`, q=p.rows[0];
       return json({businessesCount:Number(b.rows[0]?.c||0),activeEmployeesCount:Number(e.rows[0]?.c||0),timedInEmployees:Number(t.rows[0]?.c||0),currentCutoff:q?.name||'No active cutoff',payrollStatus:q?.status||'None',periodId:q?.id});
     }
-    if(path==='admin/businesses'&&m==='GET'&&isAdmin(u)){
-      const r=await db.sql`SELECT id,name,code,address,contact_number AS "contactNumber",status,created_at AS "createdAt" FROM businesses ORDER BY name`; return json(r.rows);
+    if(path==='admin/businesses'&&m==='GET'&&isScheduleAttendanceAdmin(u)){
+      const r=isManager(u)?await db.sql`SELECT id,name,code,address,contact_number AS "contactNumber",status,created_at AS "createdAt" FROM businesses WHERE id=${u.businessId}`:await db.sql`SELECT id,name,code,address,contact_number AS "contactNumber",status,created_at AS "createdAt" FROM businesses ORDER BY name`; return json(r.rows);
     }
     if(path==='admin/businesses'&&m==='POST'&&isAdmin(u)){
       const b=await request.json(); if(!b.name||!b.code)return json({error:'Business name and code are required.'},400);
@@ -526,8 +535,10 @@ async function handle(request: Request) {
       await db.sql`UPDATE businesses SET name=${n.name},code=${n.code},address=${n.address},contact_number=${n.contact},status=${n.status} WHERE id=${id}`;
       return json({id,name:n.name,code:n.code,address:n.address,contactNumber:n.contact,status:n.status,createdAt:cur.created_at});
     }
-    if(path==='admin/employees'&&m==='GET'&&isAdmin(u)){
-      const r=await db.sql`SELECT e.id,e.user_id AS "userId",e.employee_id AS "employeeId",e.business_id AS "businessId",e.full_name AS "fullName",e.mobile_number AS "mobileNumber",e.email,e.position,e.employment_status AS "employmentStatus",e.date_hired AS "dateHired",e.daily_rate AS "dailyRate",e.required_hours_per_day AS "requiredHoursPerDay",e.status,b.name AS "businessName" FROM employees e JOIN businesses b ON b.id=e.business_id ORDER BY e.full_name`;
+    if(path==='admin/employees'&&m==='GET'&&isScheduleAttendanceAdmin(u)){
+      const r=isManager(u)
+        ? await db.sql`SELECT e.id,e.user_id AS "userId",e.employee_id AS "employeeId",e.business_id AS "businessId",e.full_name AS "fullName",e.mobile_number AS "mobileNumber",e.email,e.position,e.employment_status AS "employmentStatus",e.date_hired AS "dateHired",e.daily_rate AS "dailyRate",e.required_hours_per_day AS "requiredHoursPerDay",e.status,b.name AS "businessName" FROM employees e JOIN businesses b ON b.id=e.business_id WHERE e.business_id=${u.businessId} AND e.id<>${u.employeeDbId} AND e.status='active' ORDER BY e.full_name`
+        : await db.sql`SELECT e.id,e.user_id AS "userId",e.employee_id AS "employeeId",e.business_id AS "businessId",e.full_name AS "fullName",e.mobile_number AS "mobileNumber",e.email,e.position,e.employment_status AS "employmentStatus",e.date_hired AS "dateHired",e.daily_rate AS "dailyRate",e.required_hours_per_day AS "requiredHoursPerDay",e.status,b.name AS "businessName" FROM employees e JOIN businesses b ON b.id=e.business_id ORDER BY e.full_name`;
       return json(r.rows.map((x:any)=>({...x,dateHired:dateOnly(x.dateHired),dailyRate:Number(x.dailyRate),requiredHoursPerDay:Number(x.requiredHoursPerDay)})));
     }
     if(path==='admin/employees'&&m==='POST'&&isAdmin(u)){
@@ -539,7 +550,7 @@ async function handle(request: Request) {
       if(String(b.employeeId).trim().length<6)return json({error:'Employee ID must be at least 6 characters because it is the temporary password.'},400);
       if((await db.sql`SELECT 1 FROM users WHERE lower(employee_id)=lower(${b.employeeId}) LIMIT 1`).rows[0])return json({error:'An account with this Employee ID already exists.'},400);
       if(mobileLogin && (await db.sql`SELECT 1 FROM auth_accounts WHERE mobile_login=${mobileLogin} LIMIT 1`).rows[0])return json({error:'An account with this mobile number already exists.'},400);
-      const emp={id:empId,userId,employeeId:b.employeeId,businessId:b.businessId,fullName:b.fullName,mobileNumber:b.mobileNumber||'',email:b.email||'',position:b.position||'Staff',employmentStatus:b.employmentStatus||'regular',dateHired:b.dateHired||phNow().date,dailyRate:Number(b.dailyRate||600),requiredHoursPerDay:Number(b.requiredHoursPerDay||8),status};
+      const emp={id:empId,userId,employeeId:b.employeeId,businessId:b.businessId,fullName:b.fullName,mobileNumber:b.mobileNumber||'',email:b.email||'',position:['Manager','Rank and File'].includes(String(b.position))?String(b.position):'Rank and File',employmentStatus:b.employmentStatus||'regular',dateHired:b.dateHired||phNow().date,dailyRate:Number(b.dailyRate||600),requiredHoursPerDay:Number(b.requiredHoursPerDay||8),status};
       try{
         await withTransaction(async (client) => {
           await client.query(
@@ -591,7 +602,7 @@ async function handle(request: Request) {
     }
     if(path.startsWith('admin/employees/')&&m==='PUT'&&isAdmin(u)){
       const id=path.split('/')[2]; const e=await employeeById(id); if(!e)return json({error:'Employee not found.'},404); const b=await request.json();
-      const existingDateHired=dateOnly(e.date_hired)||''; const submittedDateHired=typeof b.dateHired==='string'?b.dateHired.trim():''; const dateHired=dateOk(submittedDateHired)?submittedDateHired:existingDateHired; if(!dateHired || !dateOk(dateHired))return json({error:'A valid Date Hired is required.'},400); const n={fullName:b.fullName??e.full_name,mobileNumber:b.mobileNumber??e.mobile_number,email:b.email??e.email,position:b.position??e.position,employmentStatus:b.employmentStatus??e.employment_status,dateHired,businessId:b.businessId??e.business_id,dailyRate:b.dailyRate!==undefined?Number(b.dailyRate):Number(e.daily_rate),requiredHoursPerDay:b.requiredHoursPerDay!==undefined?Number(b.requiredHoursPerDay):Number(e.required_hours_per_day),status:b.status??e.status};
+      const existingDateHired=dateOnly(e.date_hired)||''; const submittedDateHired=typeof b.dateHired==='string'?b.dateHired.trim():''; const dateHired=dateOk(submittedDateHired)?submittedDateHired:existingDateHired; if(!dateHired || !dateOk(dateHired))return json({error:'A valid Date Hired is required.'},400); const n={fullName:b.fullName??e.full_name,mobileNumber:b.mobileNumber??e.mobile_number,email:b.email??e.email,position:b.position!==undefined?(['Manager','Rank and File'].includes(String(b.position))?String(b.position):'Rank and File'):e.position,employmentStatus:b.employmentStatus??e.employment_status,dateHired,businessId:b.businessId??e.business_id,dailyRate:b.dailyRate!==undefined?Number(b.dailyRate):Number(e.daily_rate),requiredHoursPerDay:b.requiredHoursPerDay!==undefined?Number(b.requiredHoursPerDay):Number(e.required_hours_per_day),status:b.status??e.status};
       const validBiz=(await db.sql`SELECT 1 FROM businesses WHERE id=${n.businessId} AND status='active'`).rows[0]; if(!validBiz)return json({error:'Business does not exist or is inactive.'},400);
       const mobileLogin=normMobile(n.mobileNumber)||null;
       if(mobileLogin && (await db.sql`SELECT 1 FROM auth_accounts WHERE mobile_login=${mobileLogin} AND user_id<>${e.user_id} LIMIT 1`).rows[0])return json({error:'This mobile number is already in use by another account.'},400);
@@ -602,7 +613,7 @@ async function handle(request: Request) {
       });
       return json({id,userId:e.user_id,employeeId:e.employee_id,...n});
     }
-    if(path==='admin/periods'&&m==='GET'&&isAdmin(u)){
+    if(path==='admin/periods'&&m==='GET'&&isScheduleAttendanceAdmin(u)){
       const r=await db.sql`SELECT id,name,start_date AS "startDate",end_date AS "endDate",payout_date AS "payoutDate",status FROM payroll_periods ORDER BY start_date DESC`;
       return json(r.rows.map((x:any)=>({...x,startDate:dateOnly(x.startDate),endDate:dateOnly(x.endDate),payoutDate:dateOnly(x.payoutDate)})));
     }

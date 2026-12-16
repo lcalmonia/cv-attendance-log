@@ -742,7 +742,7 @@ async function handle(request: Request) {
       WHERE a.date BETWEEN $1 AND $2
         AND (a.payroll_period_id=$3 OR a.payroll_period_id IS NULL)`;
 
-      if(isManager(u)){ sql+=` AND e.business_id=${args.length+1} AND e.id<>${args.length+2}`; args.push(u.businessId,u.employeeDbId); } else if(biz){ sql+=` AND a.business_id=${args.length+1}`; args.push(biz); }
+      if(isManager(u)){ sql+=` AND e.business_id=${args.length+1} AND a.business_id=${args.length+1} AND e.id<>${args.length+2}`; args.push(u.businessId,u.employeeDbId); } else if(biz){ sql+=` AND a.business_id=${args.length+1}`; args.push(biz); }
       if(date){ sql+=` AND a.date=$${args.length+1}`; args.push(date); }
       sql+=' ORDER BY a.date DESC,e.full_name';
 
@@ -841,9 +841,9 @@ async function handle(request: Request) {
     }
     if(path.startsWith('admin/attendance/')&&m==='DELETE'&&isScheduleAttendanceAdmin(u)){
       const id=path.split('/')[2];
-      const a=(await db.sql`SELECT id,employee_id,payroll_period_id FROM attendance WHERE id=${id}`).rows[0];
+      const a=(await db.sql`SELECT id,employee_id,business_id,payroll_period_id FROM attendance WHERE id=${id}`).rows[0];
       if(!a)return json({error:'Attendance record not found.'},404);
-      if(!await managerCanManageEmployee(u,a.employee_id))return json({error:'You may only manage attendance for staff assigned to your business.'},403);
+      if(!await managerCanManageEmployee(u,a.employee_id) || (isManager(u) && a.business_id!==u.businessId))return json({error:'You may only manage attendance records belonging to your business and assigned staff.'},403);
       if(a.payroll_period_id){
         const p=await periodById(a.payroll_period_id);
         if(p?.status==='finalized')return json({error:'Attendance cannot be changed after the payroll period is finalized.'},400);
@@ -852,7 +852,7 @@ async function handle(request: Request) {
       return json({success:true});
     }
     if(path.startsWith('admin/attendance/')&&m==='PUT'&&isScheduleAttendanceAdmin(u)){
-      const id=path.split('/')[2], a=(await db.sql`SELECT * FROM attendance WHERE id=${id}`).rows[0]; if(!a)return json({error:'Attendance record not found.'},404); if(!await managerCanManageEmployee(u,a.employee_id))return json({error:'You may only manage attendance for staff assigned to your business.'},403);
+      const id=path.split('/')[2], a=(await db.sql`SELECT * FROM attendance WHERE id=${id}`).rows[0]; if(!a)return json({error:'Attendance record not found.'},404); if(!await managerCanManageEmployee(u,a.employee_id) || (isManager(u) && a.business_id!==u.businessId))return json({error:'You may only manage attendance records belonging to your business and assigned staff.'},403);
       if(a.payroll_period_id){
         const p=await periodById(a.payroll_period_id);
         if(p?.status==='finalized')return json({error:'Attendance cannot be changed after the payroll period is finalized.'},400);

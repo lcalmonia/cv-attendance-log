@@ -282,7 +282,7 @@ const isScheduleAttendanceAdmin=(u:any)=>isAdmin(u)||isManager(u);
 async function managerCanManageEmployee(u:any, employeeId:string) {
   if(isAdmin(u)) return true;
   if(!isManager(u)) return false;
-  const r=await db.sql`SELECT 1 FROM employees WHERE id=${employeeId} AND business_id=${u.businessId} AND id<>${u.employeeDbId} AND status='active'`;
+  const r=await db.sql`SELECT 1 FROM employees WHERE id=${employeeId} AND business_id=${u.businessId} AND id<>${u.employeeDbId} AND status='active' AND lower(coalesce(position,''))<>'manager'`;
   return Boolean(r.rows[0]);
 }
 async function employeeById(id:string) { const r=await db.sql`SELECT * FROM employees WHERE id=${id}`; return r.rows[0]||null; }
@@ -536,7 +536,7 @@ async function handle(request: Request) {
     }
     if(path==='admin/employees'&&m==='GET'&&isScheduleAttendanceAdmin(u)){
       if(isManager(u)){
-        const r=await db.sql`SELECT e.id,e.employee_id AS "employeeId",e.business_id AS "businessId",e.full_name AS "fullName",e.position,e.status,b.name AS "businessName" FROM employees e JOIN businesses b ON b.id=e.business_id WHERE e.business_id=${u.businessId} AND e.id<>${u.employeeDbId} AND e.status='active' ORDER BY e.full_name`;
+        const r=await db.sql`SELECT e.id,e.employee_id AS "employeeId",e.business_id AS "businessId",e.full_name AS "fullName",e.position,e.status,b.name AS "businessName" FROM employees e JOIN businesses b ON b.id=e.business_id WHERE e.business_id=${u.businessId} AND e.id<>${u.employeeDbId} AND e.status='active' AND lower(coalesce(e.position,''))<>'manager' ORDER BY e.full_name`;
         return json(r.rows.map((x:any)=>({...x,userId:'',mobileNumber:'',email:'',employmentStatus:'regular',dateHired:'',dailyRate:0,requiredHoursPerDay:0})));
       }
       const r=await db.sql`SELECT e.id,e.user_id AS "userId",e.employee_id AS "employeeId",e.business_id AS "businessId",e.full_name AS "fullName",e.mobile_number AS "mobileNumber",e.email,e.position,e.employment_status AS "employmentStatus",e.date_hired AS "dateHired",e.daily_rate AS "dailyRate",e.required_hours_per_day AS "requiredHoursPerDay",e.status,b.name AS "businessName" FROM employees e JOIN businesses b ON b.id=e.business_id ORDER BY e.full_name`;

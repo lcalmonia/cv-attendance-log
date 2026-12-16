@@ -41,6 +41,10 @@ export const Navigation: React.FC<NavigationProps> = ({ role, activeTab, setActi
   ];
 
   const managerTabs = [
+    { id: 'dashboard', label: 'My Dashboard', icon: LayoutDashboard },
+    { id: 'my-schedule', label: 'My Schedule', icon: CalendarDays },
+    { id: 'my-attendance', label: 'My Attendance', icon: Clock },
+    { id: 'my-payroll', label: 'My Payroll', icon: DollarSign },
     { id: 'schedules', label: 'Staff Schedules', icon: CalendarDays },
     { id: 'attendance', label: 'Staff Attendance', icon: Clock },
   ];

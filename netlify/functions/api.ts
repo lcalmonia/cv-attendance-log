@@ -520,7 +520,7 @@ async function handle(request: Request) {
       return json({businessesCount:Number(b.rows[0]?.c||0),activeEmployeesCount:Number(e.rows[0]?.c||0),timedInEmployees:Number(t.rows[0]?.c||0),currentCutoff:q?.name||'No active cutoff',payrollStatus:q?.status||'None',periodId:q?.id});
     }
     if(path==='admin/businesses'&&m==='GET'&&isScheduleAttendanceAdmin(u)){
-      const r=isManager(u)?await db.sql`SELECT id,name,code,address,contact_number AS "contactNumber",status,created_at AS "createdAt" FROM businesses WHERE id=${u.businessId}`:await db.sql`SELECT id,name,code,address,contact_number AS "contactNumber",status,created_at AS "createdAt" FROM businesses ORDER BY name`; return json(r.rows);
+      const r=isManager(u)?await db.sql`SELECT id,name,code,status FROM businesses WHERE id=${u.businessId}`:await db.sql`SELECT id,name,code,address,contact_number AS "contactNumber",status,created_at AS "createdAt" FROM businesses ORDER BY name`; return json(r.rows);
     }
     if(path==='admin/businesses'&&m==='POST'&&isAdmin(u)){
       const b=await request.json(); if(!b.name||!b.code)return json({error:'Business name and code are required.'},400);
@@ -535,9 +535,11 @@ async function handle(request: Request) {
       return json({id,name:n.name,code:n.code,address:n.address,contactNumber:n.contact,status:n.status,createdAt:cur.created_at});
     }
     if(path==='admin/employees'&&m==='GET'&&isScheduleAttendanceAdmin(u)){
-      const r=isManager(u)
-        ? await db.sql`SELECT e.id,e.user_id AS "userId",e.employee_id AS "employeeId",e.business_id AS "businessId",e.full_name AS "fullName",e.mobile_number AS "mobileNumber",e.email,e.position,e.employment_status AS "employmentStatus",e.date_hired AS "dateHired",e.daily_rate AS "dailyRate",e.required_hours_per_day AS "requiredHoursPerDay",e.status,b.name AS "businessName" FROM employees e JOIN businesses b ON b.id=e.business_id WHERE e.business_id=${u.businessId} AND e.id<>${u.employeeDbId} AND e.status='active' ORDER BY e.full_name`
-        : await db.sql`SELECT e.id,e.user_id AS "userId",e.employee_id AS "employeeId",e.business_id AS "businessId",e.full_name AS "fullName",e.mobile_number AS "mobileNumber",e.email,e.position,e.employment_status AS "employmentStatus",e.date_hired AS "dateHired",e.daily_rate AS "dailyRate",e.required_hours_per_day AS "requiredHoursPerDay",e.status,b.name AS "businessName" FROM employees e JOIN businesses b ON b.id=e.business_id ORDER BY e.full_name`;
+      if(isManager(u)){
+        const r=await db.sql`SELECT e.id,e.employee_id AS "employeeId",e.business_id AS "businessId",e.full_name AS "fullName",e.position,e.status,b.name AS "businessName" FROM employees e JOIN businesses b ON b.id=e.business_id WHERE e.business_id=${u.businessId} AND e.id<>${u.employeeDbId} AND e.status='active' ORDER BY e.full_name`;
+        return json(r.rows.map((x:any)=>({...x,userId:'',mobileNumber:'',email:'',employmentStatus:'regular',dateHired:'',dailyRate:0,requiredHoursPerDay:0})));
+      }
+      const r=await db.sql`SELECT e.id,e.user_id AS "userId",e.employee_id AS "employeeId",e.business_id AS "businessId",e.full_name AS "fullName",e.mobile_number AS "mobileNumber",e.email,e.position,e.employment_status AS "employmentStatus",e.date_hired AS "dateHired",e.daily_rate AS "dailyRate",e.required_hours_per_day AS "requiredHoursPerDay",e.status,b.name AS "businessName" FROM employees e JOIN businesses b ON b.id=e.business_id ORDER BY e.full_name`;
       return json(r.rows.map((x:any)=>({...x,dateHired:dateOnly(x.dateHired),dailyRate:Number(x.dailyRate),requiredHoursPerDay:Number(x.requiredHoursPerDay)})));
     }
     if(path==='admin/employees'&&m==='POST'&&isAdmin(u)){

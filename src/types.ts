@@ -1,4 +1,5 @@
 export type UserRole = 'super_admin' | 'employee';
+export type EmployeePosition = 'Rank and File' | 'Manager';
 
 export type EmploymentStatus = 'regular' | 'probationary' | 'contractual' | 'part_time';
 

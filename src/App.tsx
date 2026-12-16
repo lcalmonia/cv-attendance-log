@@ -39,6 +39,7 @@ export default function App() {
       const res = await api.auth.session();
       if (res.authenticated) {
         setSession(res);
+        setActiveTab(res.role !== 'super_admin' && res.position === 'Manager' ? 'schedules' : 'dashboard');
         setAuthState('authenticated');
       } else {
         setAuthState('login');

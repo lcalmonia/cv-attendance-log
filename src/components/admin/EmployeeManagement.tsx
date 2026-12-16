@@ -18,7 +18,7 @@ export const EmployeeManagement: React.FC = () => {
     fullName: '',
     mobileNumber: '',
     email: '',
-    position: '',
+    position: 'Rank and File',
     employmentStatus: 'regular' as EmploymentStatus,
     dateHired: new Date().toISOString().slice(0, 10),
     businessId: '',
@@ -80,7 +80,7 @@ export const EmployeeManagement: React.FC = () => {
       fullName: emp.fullName,
       mobileNumber: emp.mobileNumber || '',
       email: emp.email || '',
-      position: emp.position || '',
+      position: emp.position === 'Manager' ? 'Manager' : 'Rank and File',
       employmentStatus: emp.employmentStatus,
       dateHired: emp.dateHired ? String(emp.dateHired).slice(0, 10) : new Date().toISOString().slice(0, 10),
       businessId: emp.businessId,
@@ -386,14 +386,17 @@ export const EmployeeManagement: React.FC = () => {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1">Position</label>
-                  <input
-                    type="text"
-                    placeholder="e.g. Barista"
+                  <label className="block text-xs font-medium text-slate-300 mb-1">Position *</label>
+                  <select
+                    required
                     value={formData.position}
                     onChange={(e) => setFormData({ ...formData, position: e.target.value })}
                     className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500"
-                  />
+                  >
+                    <option value="Rank and File">Rank and File</option>
+                    <option value="Manager">Manager</option>
+                  </select>
+                  <span className="text-[10px] text-slate-500 mt-0.5 block">Managers can manage schedules and attendance for staff in their assigned business only.</span>
                 </div>
 
                 <div>

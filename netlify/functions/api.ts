@@ -811,6 +811,8 @@ async function handle(request: Request) {
         const p=await periodById(attendancePeriodId);
         if(p?.status==='finalized')return json({error:'Attendance cannot be changed after the payroll period is finalized.'},400);
       }
+      const existingAttendance=(await db.sql`SELECT business_id FROM attendance WHERE employee_id=${e.id} AND date=${b.date}`).rows[0];
+      if(isManager(u) && existingAttendance && existingAttendance.business_id!==u.businessId)return json({error:'This attendance record belongs to a different business assignment and cannot be changed by this Manager.'},403);
       const draft={time_in:ti,break_out:bo,break_in:bi,time_out:to};
       const metrics=attendanceVariance(draft,schedule);
       const late=metrics.lateMinutes;

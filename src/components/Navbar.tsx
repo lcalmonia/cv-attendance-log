@@ -7,6 +7,7 @@ interface NavbarProps {
     employeeId: string;
     role: 'super_admin' | 'employee';
     businessName?: string;
+    position?: string;
   };
   onLogout: () => void;
 }
@@ -25,7 +26,7 @@ export const Navbar: React.FC<NavbarProps> = ({ user, onLogout }) => {
               <div className="flex items-center gap-2">
                 <span className="font-bold text-lg text-white tracking-tight">CV Log</span>
                 <span className="text-[10px] uppercase font-semibold px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/20">
-                  {user.role === 'super_admin' ? 'Super Admin' : 'Employee Portal'}
+                  {user.role === 'super_admin' ? 'Super Admin' : user.position === 'Manager' ? 'Business Manager' : 'Employee Portal'}
                 </span>
               </div>
               <p className="text-xs text-slate-400">CV Group Attendance & Payroll</p>

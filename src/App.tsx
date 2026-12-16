@@ -108,6 +108,10 @@ export default function App() {
           </>
         ) : session.position === 'Manager' ? (
           <>
+            {activeTab === 'dashboard' && <EmployeeDashboard onNavigate={setActiveTab} />}
+            {activeTab === 'my-schedule' && <MySchedule />}
+            {activeTab === 'my-attendance' && <MyAttendance />}
+            {activeTab === 'my-payroll' && <MyPayroll />}
             {activeTab === 'schedules' && <ScheduleManagement managerMode />}
             {activeTab === 'attendance' && <AttendanceManagement managerMode />}
           </>

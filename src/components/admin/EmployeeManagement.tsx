@@ -61,7 +61,7 @@ export const EmployeeManagement: React.FC = () => {
       fullName: '',
       mobileNumber: '',
       email: '',
-      position: '',
+      position: 'Rank and File',
       employmentStatus: 'regular',
       dateHired: new Date().toISOString().slice(0, 10),
       businessId: businesses[0]?.id || '',

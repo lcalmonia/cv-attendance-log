@@ -29,6 +29,7 @@ export default function App() {
     role: 'super_admin' | 'employee';
     mustChangePassword: boolean;
     businessName?: string;
+    position?: string;
   } | null>(null);
 
   const [activeTab, setActiveTab] = useState('dashboard');
@@ -88,7 +89,7 @@ export default function App() {
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-blue-600 selection:text-white">
       <Navbar user={session} onLogout={handleLogout} />
-      <Navigation role={session.role} activeTab={activeTab} setActiveTab={setActiveTab} />
+      <Navigation role={session.role} manager={session.position === 'Manager'} activeTab={activeTab} setActiveTab={setActiveTab} />
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
         <Suspense fallback={<div className="py-16 text-center text-slate-500">Loading your workspace…</div>}>
@@ -103,6 +104,11 @@ export default function App() {
             {activeTab === 'incentives' && <IncentiveManagement />}
             {activeTab === 'payroll' && <PayrollManagement />}
             {activeTab === 'settings' && <PayrollSettingsManagement />}
+          </>
+        ) : session.position === 'Manager' ? (
+          <>
+            {activeTab === 'schedules' && <ScheduleManagement managerMode />}
+            {activeTab === 'attendance' && <AttendanceManagement managerMode />}
           </>
         ) : (
           <>

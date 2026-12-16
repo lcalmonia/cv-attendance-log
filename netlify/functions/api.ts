@@ -279,7 +279,6 @@ const isAdmin=(u:any)=>u?.role==='super_admin';
 const isEmployee=(u:any)=>u?.role==='employee';
 const isManager=(u:any)=>u?.role==='employee' && String(u?.position||'').toLowerCase()==='manager';
 const isScheduleAttendanceAdmin=(u:any)=>isAdmin(u)||isManager(u);
-const managerBusinessId=(u:any)=>isManager(u)?u.businessId:null;
 async function managerCanManageEmployee(u:any, employeeId:string) {
   if(isAdmin(u)) return true;
   if(!isManager(u)) return false;

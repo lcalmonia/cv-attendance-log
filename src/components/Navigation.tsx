@@ -17,9 +17,10 @@ interface NavigationProps {
   role: UserRole;
   activeTab: string;
   setActiveTab: (tab: string) => void;
+  manager?: boolean;
 }
 
-export const Navigation: React.FC<NavigationProps> = ({ role, activeTab, setActiveTab }) => {
+export const Navigation: React.FC<NavigationProps> = ({ role, activeTab, setActiveTab, manager = false }) => {
   const adminTabs = [
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { id: 'businesses', label: 'Businesses', icon: Building2 },
@@ -39,7 +40,15 @@ export const Navigation: React.FC<NavigationProps> = ({ role, activeTab, setActi
     { id: 'my-payroll', label: 'My Payroll', icon: DollarSign },
   ];
 
-  const tabs = role === 'super_admin' ? adminTabs : employeeTabs;
+  const managerTabs = [
+    { id: 'dashboard', label: 'My Dashboard', icon: LayoutDashboard },
+    { id: 'my-schedule', label: 'My Schedule', icon: CalendarDays },
+    { id: 'my-attendance', label: 'My Attendance', icon: Clock },
+    { id: 'my-payroll', label: 'My Payroll', icon: DollarSign },
+    { id: 'schedules', label: 'Staff Schedules', icon: CalendarDays },
+    { id: 'attendance', label: 'Staff Attendance', icon: Clock },
+  ];
+  const tabs = role === 'super_admin' ? adminTabs : manager ? managerTabs : employeeTabs;
 
   return (
     <nav className="bg-slate-900/80 border-b border-slate-800/80 backdrop-blur-xs sticky top-16 z-30 print:hidden overflow-x-auto">

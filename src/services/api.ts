@@ -69,6 +69,7 @@ export const api = {
         mustChangePassword: boolean;
         businessName?: string;
         businessId?: string;
+        position?: string;
       }>('/api/auth/session'),
     logout: async () => {
       try {

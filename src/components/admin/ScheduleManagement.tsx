@@ -3,7 +3,7 @@ import { CalendarDays, Plus, Edit2, Trash2, CheckCircle2, XCircle, Search, Filte
 import { Schedule, PayrollPeriod, Employee } from '../../types';
 import { api } from '../../services/api';
 
-export const ScheduleManagement: React.FC = () => {
+export const ScheduleManagement: React.FC<{ managerMode?: boolean }> = ({ managerMode = false }) => {
   const [periods, setPeriods] = useState<PayrollPeriod[]>([]);
   const [employees, setEmployees] = useState<(Employee & { businessName: string })[]>([]);
   const [selectedPeriodId, setSelectedPeriodId] = useState('');
@@ -179,6 +179,7 @@ export const ScheduleManagement: React.FC = () => {
           </p>
         </div>
         <div className="flex items-center gap-2">
+          {!managerMode && <>
           <button
             onClick={() => {
               setPeriodFormData({
@@ -210,6 +211,7 @@ export const ScheduleManagement: React.FC = () => {
             <CalendarDays className="w-4 h-4" /><span>Create Schedule for Next Cut-Off</span>
           </button>
 
+          </>}
           <button
             onClick={() => {
               setFormData({

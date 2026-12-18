@@ -134,8 +134,9 @@ export const api = {
       if (employeeId) q.set('employeeId', employeeId);
       return request<(Schedule & { employeeName: string })[]>(`/api/admin/schedules?${q.toString()}`);
     },
-    getDailyScheduleRoster: (date: string) => {
+    getDailyScheduleRoster: (date: string, businessId?: string) => {
       const q = new URLSearchParams({ date });
+      if (businessId) q.set('businessId', businessId);
       return request<Array<Omit<Schedule, 'id' | 'isWorkingDay'> & { id: string | null; isWorkingDay: boolean | null; scheduleState: 'working' | 'rest_day' | 'missing'; employeeName: string; employeeCode: string; businessName: string }>>(`/api/admin/schedules?${q.toString()}`);
     },
     saveSchedule: (data: Partial<Schedule>) =>

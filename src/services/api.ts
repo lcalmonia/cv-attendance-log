@@ -134,6 +134,10 @@ export const api = {
       if (employeeId) q.set('employeeId', employeeId);
       return request<(Schedule & { employeeName: string })[]>(`/api/admin/schedules?${q.toString()}`);
     },
+    getDailyScheduleRoster: (date: string) => {
+      const q = new URLSearchParams({ date });
+      return request<(Schedule & { employeeName: string; employeeCode: string; businessName: string })[]>(`/api/admin/schedules?${q.toString()}`);
+    },
     saveSchedule: (data: Partial<Schedule>) =>
       request<Schedule>('/api/admin/schedules', { method: 'POST', body: JSON.stringify(data) }),
     deleteSchedule: (id: string) =>

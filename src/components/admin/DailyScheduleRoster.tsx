@@ -107,7 +107,7 @@ export const DailyScheduleRoster: React.FC<{ managerMode?: boolean }> = ({ manag
                   {!managerMode && <td className="px-4 py-3 text-slate-300">{row.businessName}</td>}
                   <td className="px-4 py-3 text-slate-200">{row.scheduleState === 'working' ? <span className="inline-flex items-center gap-1.5"><Clock3 className="w-3.5 h-3.5 text-blue-400" />{displayTime(row.requiredTimeIn)} – {displayTime(row.requiredTimeOut)}</span> : '—'}</td>
                   <td className="px-4 py-3 text-slate-400">{row.scheduleState === 'working' && (row.breakOut || row.breakIn) ? `${displayTime(row.breakOut)} – ${displayTime(row.breakIn)}` : '—'}</td>
-                  <td className="px-4 py-3">{row.isWorkingDay ? <span className="rounded-full bg-emerald-950 px-2.5 py-1 text-xs text-emerald-300">Working</span> : <span className="rounded-full bg-slate-800 px-2.5 py-1 text-xs text-slate-300">Rest day / Off</span> : <span className="rounded-full bg-amber-950 px-2.5 py-1 text-xs text-amber-300">No Schedule Assigned</span>}</td>
+                  <td className="px-4 py-3">{row.scheduleState === "working" ? <span className="rounded-full bg-emerald-950 px-2.5 py-1 text-xs text-emerald-300">Working</span> : row.scheduleState === "rest_day" ? <span className="rounded-full bg-slate-800 px-2.5 py-1 text-xs text-slate-300">Rest day / Off</span> : <span className="rounded-full bg-amber-950 px-2.5 py-1 text-xs text-amber-300">No Schedule Assigned</span>}</td>
                 </tr>)}
             </tbody>
           </table>

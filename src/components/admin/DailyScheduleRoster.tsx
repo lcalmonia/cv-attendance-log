@@ -17,9 +17,9 @@ const displayTime = (value?: string) => {
   if (!value) return '—';
   const [hour, minute] = value.split(':').map(Number);
   if (!Number.isFinite(hour) || !Number.isFinite(minute)) return value;
-  const d = new Date();
-  d.setHours(hour, minute, 0, 0);
-  return d.toLocaleTimeString('en-PH', { hour: 'numeric', minute: '2-digit', hour12: true });
+  const suffix = hour >= 12 ? 'PM' : 'AM';
+  const hour12 = hour % 12 || 12;
+  return `${hour12}:${String(minute).padStart(2, '0')} ${suffix}`;
 };
 
 export const DailyScheduleRoster: React.FC<{ managerMode?: boolean }> = ({ managerMode = false }) => {

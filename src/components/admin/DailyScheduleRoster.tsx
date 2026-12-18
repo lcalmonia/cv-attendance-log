@@ -56,15 +56,17 @@ export const DailyScheduleRoster: React.FC<{ managerMode?: boolean }> = ({ manag
 
   const selectedPeriod = periods.find((p) => date >= p.startDate.slice(0, 10) && date <= p.endDate.slice(0, 10));
   const canEditDate = selectedPeriod?.status === 'open';
+  const rowCanEdit = (row: RosterRow) => (row.payrollPeriodId ? periods.find((p) => p.id === row.payrollPeriodId)?.status : selectedPeriod?.status) === 'open';
   const openEditor = (row: RosterRow) => {
     setEditing(row);
     setForm({ isWorkingDay: row.scheduleState !== 'rest_day', requiredTimeIn: row.requiredTimeIn || '09:00', requiredTimeOut: row.requiredTimeOut || '17:00', breakOut: row.breakOut || '', breakIn: row.breakIn || '', requireBreakOut: Boolean(row.requireBreakOut), requireBreakIn: Boolean(row.requireBreakIn), notes: row.notes || '' });
   };
   const saveEditor = async () => {
-    if (!editing || !selectedPeriod || !canEditDate) return;
+    const targetPeriod = editing?.payrollPeriodId ? periods.find((p) => p.id === editing.payrollPeriodId) : selectedPeriod;
+    if (!editing || !targetPeriod || targetPeriod.status !== 'open') return;
     setSaving(true); setError('');
     try {
-      await api.admin.saveSchedule({ id: editing.id || undefined, employeeId: editing.employeeId, payrollPeriodId: selectedPeriod.id, date, ...form });
+      await api.admin.saveSchedule({ id: editing.id || undefined, employeeId: editing.employeeId, payrollPeriodId: targetPeriod.id, date, ...form });
       setEditing(null); await load(date);
     } catch (e) { setError(e instanceof Error ? e.message : 'Unable to save schedule.'); }
     finally { setSaving(false); }
@@ -148,7 +150,7 @@ export const DailyScheduleRoster: React.FC<{ managerMode?: boolean }> = ({ manag
                   {!managerMode && <td className="px-4 py-3 text-slate-300">{row.businessName}</td>}
                   <td className="px-4 py-3 text-slate-200">{row.scheduleState === 'working' ? <span className="inline-flex items-center gap-1.5"><Clock3 className="w-3.5 h-3.5 text-blue-400" />{displayTime(row.requiredTimeIn)} – {displayTime(row.requiredTimeOut)}</span> : '—'}</td>
                   <td className="px-4 py-3 text-slate-400">{row.scheduleState === 'working' && (row.breakOut || row.breakIn) ? `${displayTime(row.breakOut)} – ${displayTime(row.breakIn)}` : '—'}</td>
-                  <td className="px-4 py-3">{row.scheduleState === "working" ? <span className="rounded-full bg-emerald-950 px-2.5 py-1 text-xs text-emerald-300">Working</span> : row.scheduleState === "rest_day" ? <span className="rounded-full bg-slate-800 px-2.5 py-1 text-xs text-slate-300">Rest day / Off</span> : <span className="rounded-full bg-amber-950 px-2.5 py-1 text-xs text-amber-300">No Schedule Assigned</span>}</td><td className="px-4 py-3"><div className="flex items-center gap-2">{row.id ? <><button type="button" disabled={!canEditDate} onClick={() => openEditor(row)} className="rounded-md bg-blue-950 px-2 py-1.5 text-xs text-blue-200 disabled:opacity-40" title="Edit selected date"><Pencil className="h-3.5 w-3.5" /></button><button type="button" disabled={!canEditDate} onClick={() => void removeSchedule(row)} className="rounded-md bg-red-950 px-2 py-1.5 text-xs text-red-200 disabled:opacity-40" title="Delete selected date"><Trash2 className="h-3.5 w-3.5" /></button></> : <button type="button" disabled={!canEditDate} onClick={() => openEditor(row)} className="rounded-md bg-emerald-950 px-2 py-1.5 text-xs text-emerald-200 disabled:opacity-40"><Plus className="mr-1 inline h-3.5 w-3.5" />Create</button>}</div></td>
+                  <td className="px-4 py-3">{row.scheduleState === "working" ? <span className="rounded-full bg-emerald-950 px-2.5 py-1 text-xs text-emerald-300">Working</span> : row.scheduleState === "rest_day" ? <span className="rounded-full bg-slate-800 px-2.5 py-1 text-xs text-slate-300">Rest day / Off</span> : <span className="rounded-full bg-amber-950 px-2.5 py-1 text-xs text-amber-300">No Schedule Assigned</span>}</td><td className="px-4 py-3"><div className="flex items-center gap-2">{row.id ? <><button type="button" disabled={!rowCanEdit(row)} onClick={() => openEditor(row)} className="rounded-md bg-blue-950 px-2 py-1.5 text-xs text-blue-200 disabled:opacity-40" title="Edit selected date"><Pencil className="h-3.5 w-3.5" /></button><button type="button" disabled={!rowCanEdit(row)} onClick={() => void removeSchedule(row)} className="rounded-md bg-red-950 px-2 py-1.5 text-xs text-red-200 disabled:opacity-40" title="Delete selected date"><Trash2 className="h-3.5 w-3.5" /></button></> : <button type="button" disabled={!rowCanEdit(row)} onClick={() => openEditor(row)} className="rounded-md bg-emerald-950 px-2 py-1.5 text-xs text-emerald-200 disabled:opacity-40"><Plus className="mr-1 inline h-3.5 w-3.5" />Create</button>}</div></td>
                 </tr>)}
             </tbody>
           </table>

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowUpDown, CalendarDays, Clock3, RefreshCw, Users } from 'lucide-react';
-import { Business, Schedule } from '../../types';
+import { ArrowUpDown, CalendarDays, Clock3, RefreshCw, Users, Plus, Pencil, Trash2, X } from 'lucide-react';
+import { Business, PayrollPeriod, Schedule } from '../../types';
 import { api } from '../../services/api';
 
 type RosterRow = Omit<Schedule, 'isWorkingDay' | 'id'> & { id: string | null; isWorkingDay: boolean | null; scheduleState: 'working' | 'rest_day' | 'missing';
@@ -31,6 +31,10 @@ export const DailyScheduleRoster: React.FC<{ managerMode?: boolean }> = ({ manag
   const [businessId, setBusinessId] = useState('');
   const [sortBy, setSortBy] = useState<'employee' | 'dutyTime' | 'schedule'>('employee');
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
+  const [periods, setPeriods] = useState<PayrollPeriod[]>([]);
+  const [editing, setEditing] = useState<RosterRow | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [form, setForm] = useState({ isWorkingDay: true, requiredTimeIn: '09:00', requiredTimeOut: '17:00', breakOut: '', breakIn: '', requireBreakOut: false, requireBreakIn: false, notes: '' });
 
   const load = async (selectedDate = date) => {
     if (!selectedDate) return;
@@ -48,7 +52,29 @@ export const DailyScheduleRoster: React.FC<{ managerMode?: boolean }> = ({ manag
   };
 
   useEffect(() => { void load(date); }, [date, businessId]);
-  useEffect(() => { if (!managerMode) void api.admin.getBusinesses().then(setBusinesses).catch((e) => setError(e instanceof Error ? e.message : 'Unable to load businesses.')); }, [managerMode]);
+  useEffect(() => { if (!managerMode) void api.admin.getBusinesses().then(setBusinesses).catch((e) => setError(e instanceof Error ? e.message : 'Unable to load businesses.')); void api.admin.getPeriods().then(setPeriods).catch((e) => setError(e instanceof Error ? e.message : 'Unable to load payroll periods.')); }, [managerMode]);
+
+  const selectedPeriod = periods.find((p) => date >= p.startDate.slice(0, 10) && date <= p.endDate.slice(0, 10));
+  const canEditDate = selectedPeriod?.status === 'open';
+  const openEditor = (row: RosterRow) => {
+    setEditing(row);
+    setForm({ isWorkingDay: row.scheduleState !== 'rest_day', requiredTimeIn: row.requiredTimeIn || '09:00', requiredTimeOut: row.requiredTimeOut || '17:00', breakOut: row.breakOut || '', breakIn: row.breakIn || '', requireBreakOut: Boolean(row.requireBreakOut), requireBreakIn: Boolean(row.requireBreakIn), notes: row.notes || '' });
+  };
+  const saveEditor = async () => {
+    if (!editing || !selectedPeriod || !canEditDate) return;
+    setSaving(true); setError('');
+    try {
+      await api.admin.saveSchedule({ id: editing.id || undefined, employeeId: editing.employeeId, payrollPeriodId: selectedPeriod.id, date, ...form });
+      setEditing(null); await load(date);
+    } catch (e) { setError(e instanceof Error ? e.message : 'Unable to save schedule.'); }
+    finally { setSaving(false); }
+  };
+  const removeSchedule = async (row: RosterRow) => {
+    if (!row.id || !window.confirm('Delete ' + row.employeeName + '\'s schedule for ' + date + ' only?')) return;
+    setError('');
+    try { await api.admin.deleteSchedule(row.id); await load(date); }
+    catch (e) { setError(e instanceof Error ? e.message : 'Unable to delete schedule.'); }
+  };
 
   const working = rows.filter((row) => row.isWorkingDay);
   const off = rows.filter((row) => row.scheduleState === 'rest_day');
@@ -111,23 +137,42 @@ export const DailyScheduleRoster: React.FC<{ managerMode?: boolean }> = ({ manag
                 {!managerMode && <th className="px-4 py-3">Business</th>}
                 <th className="px-4 py-3">{sortHeader("Duty Time", "dutyTime")}</th>
                 <th className="px-4 py-3">Break</th>
-                <th className="px-4 py-3">{sortHeader("Schedule", "schedule")}</th>
+                <th className="px-4 py-3">{sortHeader("Schedule", "schedule")}</th><th className="px-4 py-3">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/80">
-              {loading ? <tr><td colSpan={managerMode ? 4 : 5} className="px-4 py-10 text-center text-slate-500">Loading schedules…</td></tr>
+              {loading ? <tr><td colSpan={managerMode ? 5 : 6} className="px-4 py-10 text-center text-slate-500">Loading schedules…</td></tr>
                 : rows.length === 0 ? <tr><td colSpan={managerMode ? 4 : 5} className="px-4 py-10 text-center text-slate-500">No employee schedules found for this date.</td></tr>
                 : sortedRows.map((row) => <tr key={row.employeeId} className="hover:bg-slate-800/40">
                   <td className="px-4 py-3"><div className="font-medium text-white">{row.employeeName}</div><div className="text-xs text-slate-500">{row.employeeCode}</div></td>
                   {!managerMode && <td className="px-4 py-3 text-slate-300">{row.businessName}</td>}
                   <td className="px-4 py-3 text-slate-200">{row.scheduleState === 'working' ? <span className="inline-flex items-center gap-1.5"><Clock3 className="w-3.5 h-3.5 text-blue-400" />{displayTime(row.requiredTimeIn)} – {displayTime(row.requiredTimeOut)}</span> : '—'}</td>
                   <td className="px-4 py-3 text-slate-400">{row.scheduleState === 'working' && (row.breakOut || row.breakIn) ? `${displayTime(row.breakOut)} – ${displayTime(row.breakIn)}` : '—'}</td>
-                  <td className="px-4 py-3">{row.scheduleState === "working" ? <span className="rounded-full bg-emerald-950 px-2.5 py-1 text-xs text-emerald-300">Working</span> : row.scheduleState === "rest_day" ? <span className="rounded-full bg-slate-800 px-2.5 py-1 text-xs text-slate-300">Rest day / Off</span> : <span className="rounded-full bg-amber-950 px-2.5 py-1 text-xs text-amber-300">No Schedule Assigned</span>}</td>
+                  <td className="px-4 py-3">{row.scheduleState === "working" ? <span className="rounded-full bg-emerald-950 px-2.5 py-1 text-xs text-emerald-300">Working</span> : row.scheduleState === "rest_day" ? <span className="rounded-full bg-slate-800 px-2.5 py-1 text-xs text-slate-300">Rest day / Off</span> : <span className="rounded-full bg-amber-950 px-2.5 py-1 text-xs text-amber-300">No Schedule Assigned</span>}</td><td className="px-4 py-3"><div className="flex items-center gap-2">{row.id ? <><button type="button" disabled={!canEditDate} onClick={() => openEditor(row)} className="rounded-md bg-blue-950 px-2 py-1.5 text-xs text-blue-200 disabled:opacity-40" title="Edit selected date"><Pencil className="h-3.5 w-3.5" /></button><button type="button" disabled={!canEditDate} onClick={() => void removeSchedule(row)} className="rounded-md bg-red-950 px-2 py-1.5 text-xs text-red-200 disabled:opacity-40" title="Delete selected date"><Trash2 className="h-3.5 w-3.5" /></button></> : <button type="button" disabled={!canEditDate} onClick={() => openEditor(row)} className="rounded-md bg-emerald-950 px-2 py-1.5 text-xs text-emerald-200 disabled:opacity-40"><Plus className="mr-1 inline h-3.5 w-3.5" />Create</button>}</div></td>
                 </tr>)}
             </tbody>
           </table>
         </div>
       </div>
+      {editing && <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/70 p-4">
+        <div className="w-full max-w-lg rounded-xl border border-slate-700 bg-slate-900 p-5 shadow-2xl">
+          <div className="mb-4 flex items-center justify-between"><div><h3 className="text-lg font-semibold text-white">{editing.id ? 'Edit Daily Schedule' : 'Create Daily Schedule'}</h3><p className="text-xs text-slate-400">{editing.employeeName} · {date} · Selected date only</p></div><button onClick={() => setEditing(null)} className="rounded-md p-1 text-slate-400"><X className="h-5 w-5" /></button></div>
+          <div className="space-y-3">
+            <label className="flex items-center gap-2 text-sm text-slate-200"><input type="checkbox" checked={form.isWorkingDay} onChange={e => setForm(v => ({...v,isWorkingDay:e.target.checked}))} /> Working day (uncheck for rest day)</label>
+            {form.isWorkingDay && <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <label className="text-xs text-slate-400">Time In<input type="time" value={form.requiredTimeIn} onChange={e=>setForm(v=>({...v,requiredTimeIn:e.target.value}))} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 p-2.5 text-sm text-white" /></label>
+              <label className="text-xs text-slate-400">Time Out<input type="time" value={form.requiredTimeOut} onChange={e=>setForm(v=>({...v,requiredTimeOut:e.target.value}))} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 p-2.5 text-sm text-white" /></label>
+              <label className="text-xs text-slate-400">Break Out<input type="time" value={form.breakOut} onChange={e=>setForm(v=>({...v,breakOut:e.target.value}))} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 p-2.5 text-sm text-white" /></label>
+              <label className="text-xs text-slate-400">Break In<input type="time" value={form.breakIn} onChange={e=>setForm(v=>({...v,breakIn:e.target.value}))} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 p-2.5 text-sm text-white" /></label>
+              <label className="flex items-center gap-2 text-xs text-slate-300"><input type="checkbox" checked={form.requireBreakOut} onChange={e=>setForm(v=>({...v,requireBreakOut:e.target.checked,requireBreakIn:e.target.checked?false:v.requireBreakIn}))} /> Require Break Out</label>
+              <label className="flex items-center gap-2 text-xs text-slate-300"><input type="checkbox" checked={form.requireBreakIn} onChange={e=>setForm(v=>({...v,requireBreakIn:e.target.checked,requireBreakOut:e.target.checked?true:v.requireBreakOut}))} /> Require Break In</label>
+            </div>}
+            <label className="block text-xs text-slate-400">Notes<textarea value={form.notes} onChange={e=>setForm(v=>({...v,notes:e.target.value}))} rows={2} maxLength={500} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 p-2.5 text-sm text-white" /></label>
+          </div>
+          <div className="mt-5 flex justify-end gap-2"><button onClick={()=>setEditing(null)} className="rounded-lg bg-slate-800 px-3 py-2 text-sm text-slate-200">Cancel</button><button disabled={saving || !canEditDate} onClick={()=>void saveEditor()} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-50">{saving?'Saving…':'Save Schedule'}</button></div>
+        </div>
+      </div>}
+      {!canEditDate && <p className="text-xs text-amber-300">Schedule changes are available only when the selected date belongs to an open payroll period.</p>}
     </div>
   );
 };

@@ -7,6 +7,7 @@ const AdminDashboard = lazy(() => import('./components/admin/AdminDashboard').th
 const BusinessManagement = lazy(() => import('./components/admin/BusinessManagement').then((m) => ({ default: m.BusinessManagement })));
 const EmployeeManagement = lazy(() => import('./components/admin/EmployeeManagement').then((m) => ({ default: m.EmployeeManagement })));
 const ScheduleManagement = lazy(() => import('./components/admin/ScheduleManagement').then((m) => ({ default: m.ScheduleManagement })));
+const DailyScheduleRoster = lazy(() => import('./components/admin/DailyScheduleRoster').then((m) => ({ default: m.DailyScheduleRoster })));
 const AttendanceManagement = lazy(() => import('./components/admin/AttendanceManagement').then((m) => ({ default: m.AttendanceManagement })));
 const DeductionManagement = lazy(() => import('./components/admin/DeductionManagement').then((m) => ({ default: m.DeductionManagement })));
 const IncentiveManagement = lazy(() => import('./components/admin/IncentiveManagement').then((m) => ({ default: m.IncentiveManagement })));
@@ -100,6 +101,7 @@ export default function App() {
             {activeTab === 'businesses' && <BusinessManagement />}
             {activeTab === 'employees' && <EmployeeManagement />}
             {activeTab === 'schedules' && <ScheduleManagement />}
+            {activeTab === 'daily-roster' && <DailyScheduleRoster />}
             {activeTab === 'attendance' && <AttendanceManagement />}
             {activeTab === 'deductions' && <DeductionManagement />}
             {activeTab === 'incentives' && <IncentiveManagement />}
@@ -113,6 +115,7 @@ export default function App() {
             {activeTab === 'my-attendance' && <MyAttendance />}
             {activeTab === 'my-payroll' && <MyPayroll />}
             {activeTab === 'schedules' && <ScheduleManagement managerMode />}
+            {activeTab === 'daily-roster' && <DailyScheduleRoster managerMode />}
             {activeTab === 'attendance' && <AttendanceManagement managerMode />}
           </>
         ) : (

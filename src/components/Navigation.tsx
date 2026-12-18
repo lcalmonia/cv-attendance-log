@@ -26,6 +26,7 @@ export const Navigation: React.FC<NavigationProps> = ({ role, activeTab, setActi
     { id: 'businesses', label: 'Businesses', icon: Building2 },
     { id: 'employees', label: 'Employees', icon: Users },
     { id: 'schedules', label: 'Schedules', icon: CalendarDays },
+    { id: 'daily-roster', label: 'Daily Roster', icon: Users },
     { id: 'attendance', label: 'Attendance', icon: Clock },
     { id: 'deductions', label: 'Deductions', icon: CheckCircle2 },
     { id: 'incentives', label: 'Incentives', icon: Award },
@@ -46,6 +47,7 @@ export const Navigation: React.FC<NavigationProps> = ({ role, activeTab, setActi
     { id: 'my-attendance', label: 'My Attendance', icon: Clock },
     { id: 'my-payroll', label: 'My Payroll', icon: DollarSign },
     { id: 'schedules', label: 'Staff Schedules', icon: CalendarDays },
+    { id: 'daily-roster', label: 'Daily Roster', icon: Users },
     { id: 'attendance', label: 'Staff Attendance', icon: Clock },
   ];
   const tabs = role === 'super_admin' ? adminTabs : manager ? managerTabs : employeeTabs;

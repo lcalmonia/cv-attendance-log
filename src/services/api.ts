@@ -137,7 +137,7 @@ export const api = {
     getDailyScheduleRoster: (date: string, businessId?: string) => {
       const q = new URLSearchParams({ date });
       if (businessId) q.set('businessId', businessId);
-      return request<Array<Omit<Schedule, 'id' | 'isWorkingDay'> & { id: string | null; isWorkingDay: boolean | null; scheduleState: 'working' | 'rest_day' | 'missing'; employeeName: string; employeeCode: string; businessName: string }>>(`/api/admin/schedules?${q.toString()}`);
+      return request<Array<Omit<Schedule, 'id' | 'isWorkingDay'> & { id: string | null; isWorkingDay: boolean | null; requireBreakOut?: boolean; requireBreakIn?: boolean; scheduleState: 'working' | 'rest_day' | 'missing'; employeeName: string; employeeCode: string; businessName: string }>>(`/api/admin/schedules?${q.toString()}`);
     },
     saveSchedule: (data: Partial<Schedule>) =>
       request<Schedule>('/api/admin/schedules', { method: 'POST', body: JSON.stringify(data) }),

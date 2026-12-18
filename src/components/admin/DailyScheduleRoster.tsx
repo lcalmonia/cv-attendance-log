@@ -3,7 +3,7 @@ import { CalendarDays, Clock3, RefreshCw, Users } from 'lucide-react';
 import { Schedule } from '../../types';
 import { api } from '../../services/api';
 
-type RosterRow = Schedule & {
+type RosterRow = Omit<Schedule, 'isWorkingDay' | 'id'> & { id: string | null; isWorkingDay: boolean | null; scheduleState: 'working' | 'rest_day' | 'missing';
   employeeName: string;
   employeeCode: string;
   businessName: string;
@@ -46,7 +46,8 @@ export const DailyScheduleRoster: React.FC<{ managerMode?: boolean }> = ({ manag
   useEffect(() => { void load(date); }, [date]);
 
   const working = rows.filter((row) => row.isWorkingDay);
-  const off = rows.filter((row) => !row.isWorkingDay);
+  const off = rows.filter((row) => row.scheduleState === 'rest_day');
+  const missing = rows.filter((row) => row.scheduleState === 'missing');
 
   return (
     <div className="space-y-6">
@@ -85,7 +86,7 @@ export const DailyScheduleRoster: React.FC<{ managerMode?: boolean }> = ({ manag
         <div className="px-4 py-3 border-b border-slate-800 flex items-center gap-2">
           <Users className="w-4 h-4 text-blue-400" />
           <h2 className="font-semibold text-white">Employee Duty List</h2>
-          <span className="ml-auto text-xs text-slate-500">{rows.length} schedule record(s)</span>
+          <span className="ml-auto text-xs text-slate-500">{rows.length} employee(s)</span>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm min-w-[620px]">
@@ -101,12 +102,12 @@ export const DailyScheduleRoster: React.FC<{ managerMode?: boolean }> = ({ manag
             <tbody className="divide-y divide-slate-800/80">
               {loading ? <tr><td colSpan={managerMode ? 4 : 5} className="px-4 py-10 text-center text-slate-500">Loading schedules…</td></tr>
                 : rows.length === 0 ? <tr><td colSpan={managerMode ? 4 : 5} className="px-4 py-10 text-center text-slate-500">No employee schedules found for this date.</td></tr>
-                : rows.map((row) => <tr key={row.id} className="hover:bg-slate-800/40">
+                : rows.map((row) => <tr key={row.employeeId} className="hover:bg-slate-800/40">
                   <td className="px-4 py-3"><div className="font-medium text-white">{row.employeeName}</div><div className="text-xs text-slate-500">{row.employeeCode}</div></td>
                   {!managerMode && <td className="px-4 py-3 text-slate-300">{row.businessName}</td>}
-                  <td className="px-4 py-3 text-slate-200">{row.isWorkingDay ? <span className="inline-flex items-center gap-1.5"><Clock3 className="w-3.5 h-3.5 text-blue-400" />{displayTime(row.requiredTimeIn)} – {displayTime(row.requiredTimeOut)}</span> : '—'}</td>
-                  <td className="px-4 py-3 text-slate-400">{row.isWorkingDay && (row.breakOut || row.breakIn) ? `${displayTime(row.breakOut)} – ${displayTime(row.breakIn)}` : '—'}</td>
-                  <td className="px-4 py-3">{row.isWorkingDay ? <span className="rounded-full bg-emerald-950 px-2.5 py-1 text-xs text-emerald-300">Working</span> : <span className="rounded-full bg-slate-800 px-2.5 py-1 text-xs text-slate-300">Rest day / Off</span>}</td>
+                  <td className="px-4 py-3 text-slate-200">{row.scheduleState === 'working' ? <span className="inline-flex items-center gap-1.5"><Clock3 className="w-3.5 h-3.5 text-blue-400" />{displayTime(row.requiredTimeIn)} – {displayTime(row.requiredTimeOut)}</span> : '—'}</td>
+                  <td className="px-4 py-3 text-slate-400">{row.scheduleState === 'working' && (row.breakOut || row.breakIn) ? `${displayTime(row.breakOut)} – ${displayTime(row.breakIn)}` : '—'}</td>
+                  <td className="px-4 py-3">{row.isWorkingDay ? <span className="rounded-full bg-emerald-950 px-2.5 py-1 text-xs text-emerald-300">Working</span> : <span className="rounded-full bg-slate-800 px-2.5 py-1 text-xs text-slate-300">Rest day / Off</span> : <span className="rounded-full bg-amber-950 px-2.5 py-1 text-xs text-amber-300">No Schedule Assigned</span>}</td>
                 </tr>)}
             </tbody>
           </table>
